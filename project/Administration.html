@@ -2,13 +2,14 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Mahalo · Administration · Réclamations</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
   *, *::before, *::after { box-sizing: border-box; }
-  html, body { margin: 0; padding: 0; }
+  html, body { margin: 0; padding: 0; height: 100%; }
   body {
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
     background: #F9FAFB;
@@ -20,11 +21,14 @@
   }
   button { font-family: inherit; cursor: pointer; }
   input, textarea, select { font-family: inherit; }
-  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
   ::-webkit-scrollbar-track { background: transparent; }
   ::-webkit-scrollbar-thumb { background: #E5E7EB; border-radius: 8px; }
   ::-webkit-scrollbar-thumb:hover { background: #D1D5DB; }
   .mono { font-family: 'JetBrains Mono', monospace; }
+  input[type=number]::-webkit-inner-spin-button,
+  input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+  input[type=number] { -moz-appearance: textfield; }
 </style>
 </head>
 <body>
@@ -34,8 +38,807 @@
 <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
 <script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
 
-<script type="text/babel" src="icons.jsx"></script>
-<script type="text/babel" src="sidebar.jsx"></script>
-<script type="text/babel" src="admin.jsx"></script>
+<script type="text/babel">
+const ACCENT = '#5B4FE8';
+
+// ── Icons ────────────────────────────────────────────────────────────────────
+const Icon = ({ d, size = 16, stroke = 'currentColor', fill = 'none', sw = 1.6, children, ...rest }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill={fill} stroke={stroke} strokeWidth={sw} strokeLinecap="round" strokeLinejoin="round" {...rest}>
+    {d ? <path d={d} /> : children}
+  </svg>
+);
+
+const Icons = {
+  Admin: (p) => <Icon {...p}><circle cx="12" cy="12" r="3"/><path d="M19.4 14a7.97 7.97 0 0 0 0-4l1.6-1.3-2-3.5-2 .7a8 8 0 0 0-3.5-2L13 2h-2l-.5 1.9a8 8 0 0 0-3.5 2L5 5.2l-2 3.5L4.6 10a7.97 7.97 0 0 0 0 4L3 15.3l2 3.5 2-.7a8 8 0 0 0 3.5 2L11 22h2l.5-1.9a8 8 0 0 0 3.5-2l2 .7 2-3.5z"/></Icon>,
+  Claims: (p) => <Icon {...p}><path d="M4 5h16v10H8l-4 4z"/></Icon>,
+  Settings: (p) => <Icon {...p}><circle cx="12" cy="12" r="3"/><path d="M19.4 14a7.97 7.97 0 0 0 0-4l1.6-1.3-2-3.5-2 .7a8 8 0 0 0-3.5-2L13 2h-2l-.5 1.9a8 8 0 0 0-3.5 2L5 5.2l-2 3.5L4.6 10a7.97 7.97 0 0 0 0 4L3 15.3l2 3.5 2-.7a8 8 0 0 0 3.5 2L11 22h2l.5-1.9a8 8 0 0 0 3.5-2l2 .7 2-3.5z"/></Icon>,
+};
+
+// ── Sidebar ──────────────────────────────────────────────────────────────────
+const Sidebar = ({ active = 'admin' }) => {
+  const nav = [
+    { id: 'admin',    label: 'Administration', icon: Icons.Admin },
+    { id: 'claims',   label: 'Réclamations',   icon: Icons.Claims, badge: 3 },
+    { id: 'settings', label: 'Paramètres',     icon: Icons.Settings },
+  ];
+
+  return (
+    <aside style={sb.sidebar}>
+      <div style={sb.logoRow}>
+        <span style={sb.logoText}>mahalo</span>
+        <span style={sb.logoDot} />
+      </div>
+
+      <nav style={sb.nav}>
+        {nav.map(item => {
+          const isActive = item.id === active;
+          const IconC = item.icon;
+          return (
+            <a key={item.id} href="#" onClick={e => e.preventDefault()}
+              style={{ ...sb.item, ...(isActive ? sb.itemActive : null) }}>
+              {isActive && <span style={sb.itemAccent} />}
+              <IconC size={16} stroke={isActive ? '#FFFFFF' : '#9CA3AF'} />
+              <span style={{ flex: 1 }}>{item.label}</span>
+              {item.badge ? <span style={sb.badge}>{item.badge}</span> : null}
+            </a>
+          );
+        })}
+      </nav>
+
+      <div style={sb.footer}>
+        <div style={sb.avatar}>AB</div>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={sb.userName}>Alice Bernard</div>
+          <div style={sb.userRole}>Agent · Support</div>
+        </div>
+        <button style={sb.settingsBtn} aria-label="Paramètres">
+          <Icons.Settings size={16} stroke="#9CA3AF" />
+        </button>
+      </div>
+    </aside>
+  );
+};
+
+const sb = {
+  sidebar: { width: 220, minWidth: 220, background: '#1C1C28', height: '100vh', position: 'sticky', top: 0, display: 'flex', flexDirection: 'column', color: '#9CA3AF', fontSize: 13 },
+  logoRow: { padding: '20px 20px 24px', display: 'flex', alignItems: 'center', gap: 4 },
+  logoText: { color: '#FFFFFF', fontWeight: 600, fontSize: 16, letterSpacing: '-0.01em' },
+  logoDot: { width: 6, height: 6, borderRadius: '50%', background: ACCENT, display: 'inline-block', marginLeft: 2, marginTop: 8 },
+  nav: { flex: 1, display: 'flex', flexDirection: 'column', gap: 2, padding: '0 8px' },
+  item: { position: 'relative', display: 'flex', alignItems: 'center', gap: 10, padding: '8px 12px', borderRadius: 6, color: '#9CA3AF', textDecoration: 'none', fontWeight: 500, fontSize: 13, transition: 'background 120ms ease, color 120ms ease' },
+  itemActive: { background: '#2D2D42', color: '#FFFFFF' },
+  itemAccent: { position: 'absolute', left: 0, top: 6, bottom: 6, width: 2, background: ACCENT, borderRadius: 2 },
+  badge: { background: ACCENT, color: '#FFFFFF', fontSize: 11, fontWeight: 600, padding: '1px 7px', borderRadius: 999, minWidth: 18, textAlign: 'center', lineHeight: '16px' },
+  footer: { display: 'flex', alignItems: 'center', gap: 10, padding: '12px 16px', margin: 8, borderRadius: 8, background: '#22222F' },
+  avatar: { width: 32, height: 32, borderRadius: '50%', background: 'linear-gradient(135deg,#5B4FE8,#7B6FF8)', color: '#fff', fontSize: 12, fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
+  userName: { color: '#FFFFFF', fontSize: 13, fontWeight: 500, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' },
+  userRole: { color: '#6B7280', fontSize: 11, marginTop: 1 },
+  settingsBtn: { background: 'transparent', border: 'none', padding: 4, borderRadius: 4, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' },
+};
+
+// ── Shared form components ───────────────────────────────────────────────────
+const TextInput = ({ style, onFocus, onBlur, ...props }) => {
+  const [focused, setFocused] = React.useState(false);
+  return (
+    <input type="text" {...props}
+      onFocus={e => { setFocused(true); onFocus?.(e); }}
+      onBlur={e => { setFocused(false); onBlur?.(e); }}
+      style={{ ...s.input, ...(focused ? s.inputFocus : null), ...style }}
+    />
+  );
+};
+
+const SelectInput = ({ value, onChange, options, style }) => {
+  const [focused, setFocused] = React.useState(false);
+  return (
+    <div style={{ position: 'relative', display: 'inline-block', minWidth: 180 }}>
+      <select value={value} onChange={e => onChange(e.target.value)}
+        onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
+        style={{ ...s.input, ...(focused ? s.inputFocus : null), appearance: 'none', paddingRight: 32, cursor: 'pointer', ...style }}>
+        {options.map(o => (
+          <option key={o.value ?? o} value={o.value ?? o}>{o.label ?? o}</option>
+        ))}
+      </select>
+      <svg style={{ position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }}
+        width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#6B7280" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="m6 9 6 6 6-6" />
+      </svg>
+    </div>
+  );
+};
+
+const Toggle = ({ value, onChange }) => (
+  <button type="button" onClick={() => onChange(!value)} aria-pressed={value}
+    style={{ ...s.toggle, background: value ? ACCENT : '#D1D5DB' }}>
+    <span style={{ ...s.toggleKnob, transform: value ? 'translateX(16px)' : 'translateX(2px)' }} />
+  </button>
+);
+
+const NumberInput = ({ value, onChange, suffix, min = 0, max = 365 }) => {
+  const [focused, setFocused] = React.useState(false);
+  return (
+    <div style={{ ...s.numberWrap, ...(focused ? { borderColor: ACCENT, boxShadow: `0 0 0 2px ${ACCENT}33` } : null) }}>
+      <input type="number" value={value} min={min} max={max}
+        onChange={e => onChange(parseInt(e.target.value, 10) || 0)}
+        onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
+        style={s.numberInput} />
+      {suffix && <span style={s.numberSuffix}>{suffix}</span>}
+    </div>
+  );
+};
+
+// ── Layout primitives ────────────────────────────────────────────────────────
+const Field = ({ label, hint, children }) => (
+  <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+    <label style={s.fieldLabel}>{label}</label>
+    {hint && <div style={{ fontSize: 12, color: '#6B7280' }}>{hint}</div>}
+    {children}
+  </div>
+);
+
+const SectionHead = ({ children, after }) => (
+  <div style={s.sectionHead}>
+    <span style={s.sectionLabel}>{children}</span>
+    <span style={s.sectionLine} />
+    {after}
+  </div>
+);
+
+const SettingRow = ({ title, desc, control, last }) => (
+  <div style={{ ...s.settingRow, ...(last ? { borderBottom: 'none' } : null) }}>
+    <div style={{ flex: 1, minWidth: 0 }}>
+      <div style={s.settingTitle}>{title}</div>
+      <div style={s.settingDesc}>{desc}</div>
+    </div>
+    <div style={{ flexShrink: 0 }}>{control}</div>
+  </div>
+);
+
+// ── Provider logos ───────────────────────────────────────────────────────────
+const GmailLogo = () => (
+  <svg width="22" height="22" viewBox="0 0 24 24">
+    <path fill="#4285F4" d="M3 7v10a2 2 0 0 0 2 2h2V11.5L3 7z"/>
+    <path fill="#34A853" d="M21 7v10a2 2 0 0 1-2 2h-2V11.5L21 7z"/>
+    <path fill="#FBBC04" d="M3 7l4 3.2V19H5a2 2 0 0 1-2-2V7z"/>
+    <path fill="#EA4335" d="M3 7l9 7 9-7"/>
+    <path fill="#FBBC04" d="M5 5h14L12 11 5 5z" opacity="0"/>
+    <path fill="#EA4335" d="M3 7l9 6.3L21 7 19.2 5H4.8z"/>
+  </svg>
+);
+
+const OutlookLogo = () => (
+  <svg width="22" height="22" viewBox="0 0 24 24">
+    <rect x="2" y="6" width="13" height="12" rx="1.5" fill="#0078D4"/>
+    <text x="8.5" y="15" textAnchor="middle" fontSize="10" fontWeight="700" fill="#fff" fontFamily="Inter">O</text>
+    <path fill="#50D9FF" d="M15 8h6a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-6z"/>
+    <path fill="#28A8EA" d="M15 12l3.5 2 3.5-2v3a1 1 0 0 1-1 1h-6z"/>
+  </svg>
+);
+
+const MahaloMailLogo = () => (
+  <div style={{ width: 22, height: 22, borderRadius: 6, background: '#F5F4FF', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke={ACCENT} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <rect x="3" y="5" width="18" height="14" rx="2"/>
+      <path d="m3 7 9 6 9-6"/>
+    </svg>
+  </div>
+);
+
+// ── Tab bar ──────────────────────────────────────────────────────────────────
+const TABS = ['Messagerie', 'Templates', 'Tags', 'Automatisation', 'Agents', 'Notifications', 'API & Webhooks'];
+
+const TabBar = ({ active, onChange }) => (
+  <div style={s.tabsWrap}>
+    <nav style={s.tabs}>
+      {TABS.map(t => (
+        <button key={t} onClick={() => onChange(t)}
+          style={{ ...s.tab, ...(t === active ? s.tabActive : null) }}>
+          {t}
+        </button>
+      ))}
+    </nav>
+  </div>
+);
+
+// ── Small tokens inside rule rows ────────────────────────────────────────────
+const Token = ({ children, mono, avatar }) => (
+  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, background: '#FFFFFF', border: '1px solid #E5E7EB', borderRadius: 4, padding: avatar ? '1px 8px 1px 3px' : '1px 6px', fontSize: 12, color: '#374151', fontFamily: mono ? 'JetBrains Mono, monospace' : 'inherit', fontWeight: avatar ? 500 : 400 }}>
+    {avatar && (
+      <span style={{ width: 16, height: 16, borderRadius: '50%', background: ACCENT, color: '#fff', fontSize: 9, fontWeight: 600, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>{avatar}</span>
+    )}
+    {children}
+  </span>
+);
+
+const RuleRow = ({ text }) => (
+  <div style={s.ruleRow}>
+    <div style={s.ruleDrag}>
+      <svg width="12" height="14" viewBox="0 0 24 24" fill="#9CA3AF">
+        <circle cx="9" cy="5" r="1.5"/><circle cx="15" cy="5" r="1.5"/>
+        <circle cx="9" cy="12" r="1.5"/><circle cx="15" cy="12" r="1.5"/>
+        <circle cx="9" cy="19" r="1.5"/><circle cx="15" cy="19" r="1.5"/>
+      </svg>
+    </div>
+    <div style={{ flex: 1, lineHeight: 1.7 }}>{text}</div>
+    <div style={{ display: 'flex', gap: 2, flexShrink: 0 }}>
+      <button style={s.ruleIconBtn} title="Modifier">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6B7280" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 20h4l10.5-10.5a2.12 2.12 0 0 0-3-3L5 17v3z"/></svg>
+      </button>
+      <button style={s.ruleIconBtn} title="Supprimer">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6B7280" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M6 6l1 14a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-14"/></svg>
+      </button>
+    </div>
+  </div>
+);
+
+const ConnectCard = ({ logo, name, desc, cta, ctaKind, badge }) => {
+  const [hover, setHover] = React.useState(false);
+  return (
+    <div style={{ ...s.card, cursor: 'pointer', borderColor: hover ? ACCENT : '#E5E7EB', transition: 'border-color 120ms, box-shadow 120ms', boxShadow: hover ? `0 0 0 1px ${ACCENT}, 0 4px 10px rgba(91,79,232,0.08)` : '0 1px 3px rgba(0,0,0,0.04)' }}
+      onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 10 }}>
+        {logo}
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ fontSize: 14, fontWeight: 600, color: '#0A0A0F' }}>{name}</div>
+          <div style={{ fontSize: 12, color: '#6B7280', marginTop: 2 }}>{desc}</div>
+        </div>
+      </div>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 12 }}>
+        {badge && (
+          <span style={{ ...s.pill, background: badge.bg, color: badge.fg }}>
+            <span style={{ ...s.pillDot, background: badge.fg }} />
+            {badge.label}
+          </span>
+        )}
+        {!badge && <span />}
+        <button style={ctaKind === 'primary' ? s.btnSm : s.btnSmSecondary}>{cta}</button>
+      </div>
+    </div>
+  );
+};
+
+const SignatureEditor = () => {
+  const [val, setVal] = React.useState("Service Abonnés Le Monde\nDu lundi au vendredi · 9h–18h\nabonnements@lemonde.fr · 01 57 28 20 00");
+  return (
+    <div style={s.sigWrap}>
+      <div style={s.sigToolbar}>
+        <button style={s.sigBtn} title="Gras">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#374151" strokeWidth="2" strokeLinecap="round"><path d="M7 5h6a3.5 3.5 0 0 1 0 7H7zM7 12h7a3.5 3.5 0 0 1 0 7H7z"/></svg>
+        </button>
+        <button style={s.sigBtn} title="Italique">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#374151" strokeWidth="2" strokeLinecap="round"><path d="M10 5h8M6 19h8M14 5l-4 14"/></svg>
+        </button>
+        <span style={s.sigSep} />
+        <button style={s.sigBtn} title="Lien">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#374151" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg>
+        </button>
+        <button style={s.sigBtn} title="Image">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#374151" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="m3 17 5-5 4 4 3-3 6 6"/></svg>
+        </button>
+      </div>
+      <textarea value={val} onChange={e => setVal(e.target.value)} style={s.sigTextarea} />
+    </div>
+  );
+};
+
+// ── Messagerie tab ───────────────────────────────────────────────────────────
+const MessagerieTab = () => {
+  const [connected, setConnected] = React.useState(true);
+  const [routageOpen, setRoutageOpen] = React.useState(true);
+  const [reopen, setReopen] = React.useState(true);
+  const [closeDays, setCloseDays] = React.useState(7);
+  const [syncFreq, setSyncFreq] = React.useState('5min');
+  const [senderName, setSenderName] = React.useState('Service Abonnés Le Monde');
+  const [replyAddr, setReplyAddr] = React.useState('abonnements@lemonde.fr');
+
+  return (
+    <div style={s.tabBody}>
+      {/* CONNEXION EMAIL */}
+      <section>
+        <SectionHead after={
+          <button onClick={() => setConnected(!connected)} style={s.demoToggle}
+            title="Toggle (demo) — bascule l'état Connecté/Non connecté">
+            {connected ? 'Voir état non connecté' : 'Voir état connecté'}
+          </button>
+        }>Connexion email</SectionHead>
+
+        {connected ? (
+          <div style={s.card}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+              <GmailLogo />
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ fontSize: 14, fontWeight: 500, color: '#0A0A0F' }}>abonnements@lemonde.fr</div>
+                <div style={{ fontSize: 12, color: '#9CA3AF', marginTop: 2 }}>Dernière sync : il y a 2 min</div>
+              </div>
+              <span style={{ ...s.pill, background: '#ECFDF5', color: '#10B981' }}>
+                <span style={{ ...s.pillDot, background: '#10B981' }} />
+                Connecté
+              </span>
+            </div>
+            <div style={s.cardFooter}>
+              <a href="#" onClick={e => e.preventDefault()} style={s.linkGray}>Reconnecter</a>
+              <span style={{ color: '#D1D5DB' }}>·</span>
+              <a href="#" onClick={e => e.preventDefault()} style={s.linkDanger}>Déconnecter</a>
+            </div>
+          </div>
+        ) : (
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 16 }}>
+            <ConnectCard logo={<GmailLogo />} name="Gmail" desc="OAuth Google" ctaKind="primary" cta="Connecter" />
+            <ConnectCard logo={<OutlookLogo />} name="Outlook" desc="OAuth Microsoft" ctaKind="primary" cta="Connecter" />
+            <ConnectCard
+              logo={<MahaloMailLogo />}
+              name="Adresse Mahalo"
+              desc={<span className="mono" style={{ fontSize: 11, color: '#6B7280', background: '#F9FAFB', padding: '2px 6px', borderRadius: 4 }}>support+lemonde@mahalo.app</span>}
+              ctaKind="secondary"
+              cta="Activer"
+              badge={{ label: 'Aucune config.', bg: '#ECFDF5', fg: '#10B981' }}
+            />
+          </div>
+        )}
+      </section>
+
+      {/* IDENTITÉ EXPÉDITEUR */}
+      <section style={{ marginTop: 32 }}>
+        <SectionHead>Identité expéditeur</SectionHead>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+          <Field label="Nom affiché">
+            <TextInput value={senderName} onChange={e => setSenderName(e.target.value)} />
+          </Field>
+          <Field label="Adresse de réponse">
+            <TextInput value={replyAddr} onChange={e => setReplyAddr(e.target.value)} />
+          </Field>
+          <Field label="Signature">
+            <SignatureEditor />
+          </Field>
+        </div>
+      </section>
+
+      {/* COMPORTEMENT */}
+      <section style={{ marginTop: 32 }}>
+        <SectionHead>Comportement</SectionHead>
+        <div style={s.settingsGroup}>
+          <SettingRow
+            title="Fréquence de synchro"
+            desc="À quelle fréquence récupérer les nouveaux emails."
+            control={
+              <SelectInput value={syncFreq} onChange={setSyncFreq}
+                options={[
+                  { value: 'realtime', label: 'Temps réel' },
+                  { value: '5min',     label: 'Toutes les 5 min' },
+                  { value: '15min',    label: 'Toutes les 15 min' },
+                ]}
+              />
+            }
+          />
+          <SettingRow
+            title="Clôture automatique"
+            desc="Clôturer un ticket sans réponse de l'abonné après un délai."
+            control={<NumberInput value={closeDays} onChange={setCloseDays} suffix="jours" />}
+          />
+          <SettingRow last
+            title="Réouverture automatique"
+            desc="Rouvrir si l'abonné répond à un ticket clôturé."
+            control={<Toggle value={reopen} onChange={setReopen} />}
+          />
+        </div>
+      </section>
+
+      {/* ROUTAGE */}
+      <section style={{ marginTop: 32 }}>
+        <SectionHead>Routage</SectionHead>
+        <button type="button" onClick={() => setRoutageOpen(!routageOpen)} style={s.collapseHeader}>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6B7280" strokeWidth="2"
+            strokeLinecap="round" strokeLinejoin="round"
+            style={{ transform: routageOpen ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform 160ms ease' }}>
+            <path d="m6 9 6 6 6-6" />
+          </svg>
+          <span style={s.collapseTitle}>Règles de routage</span>
+          <span style={s.rulesPill}>2 règles</span>
+        </button>
+
+        {routageOpen && (
+          <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <RuleRow text={<>Si <Token>objet</Token> contient <Token mono>« facture »</Token> → <Token avatar="SL">Sophie Laurent</Token></>} />
+            <RuleRow text={<>Si <Token>expéditeur</Token> inconnu → <Token>Round-robin</Token></>} />
+            <button style={s.addRuleBtn}>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke={ACCENT} strokeWidth="2.2" strokeLinecap="round">
+                <path d="M12 5v14M5 12h14" />
+              </svg>
+              Ajouter une règle
+            </button>
+          </div>
+        )}
+      </section>
+
+      {/* FOOTER */}
+      <footer style={s.footer}>
+        <button style={s.btnSecondary}>Annuler</button>
+        <button style={s.btnPrimary}>Enregistrer les modifications</button>
+      </footer>
+    </div>
+  );
+};
+
+// ── API & Webhooks tab ───────────────────────────────────────────────────────
+const CopyIcon = ({ ok }) => ok
+  ? <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#10B981" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="m5 13 5 5 9-12"/></svg>
+  : <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6B7280" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>;
+
+const EyeIcon = ({ visible }) => (
+  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6B7280" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    {visible
+      ? <><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></>
+      : <><path d="m3 3 18 18M10.6 5.1A10.4 10.4 0 0 1 12 5c6.5 0 10 7 10 7a17.6 17.6 0 0 1-3.4 4.2M6.6 6.6A17.7 17.7 0 0 0 2 12s3.5 7 10 7c1.7 0 3.3-.5 4.7-1.3M9.9 9.9a3 3 0 0 0 4.2 4.2"/></>
+    }
+  </svg>
+);
+
+const TokenField = ({ value, visible, onToggleVisible, copyKey, copied, onCopy }) => (
+  <div style={api.tokenField}>
+    <span className="mono" style={api.tokenValue}>
+      {visible ? value : '••••••••••••••••••••••••••••••••••••••••'}
+    </span>
+    <button style={api.iconBtn} onClick={onToggleVisible} title={visible ? 'Masquer' : 'Afficher'}>
+      <EyeIcon visible={visible} />
+    </button>
+    <span style={api.tokenSep} />
+    <button style={api.iconBtn} onClick={() => onCopy(copyKey, value)} title="Copier">
+      <CopyIcon ok={copied === copyKey} />
+    </button>
+  </div>
+);
+
+const KvLine = ({ label, hint, value, control, copyKey, copied, onCopy, last }) => (
+  <div style={{ display: 'flex', alignItems: 'center', gap: 16, padding: '14px 0', borderBottom: last ? 'none' : '1px solid #F3F4F6' }}>
+    <div style={{ flex: 1, minWidth: 0 }}>
+      <div style={s.settingTitle}>{label}</div>
+      {hint && <div style={s.settingDesc}>{hint}</div>}
+    </div>
+    <div style={{ flexShrink: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
+      {control ? control : (
+        <>
+          <span className="mono" style={api.kvValue}>{value}</span>
+          <button style={api.iconBtn} onClick={() => onCopy(copyKey, value)} title="Copier">
+            <CopyIcon ok={copied === copyKey} />
+          </button>
+        </>
+      )}
+    </div>
+  </div>
+);
+
+const DeliveryRow = ({ status, event, date, ms, code, last }) => {
+  const ok = status === 'success';
+  const tdStyle = { ...api.td, borderBottom: last ? 'none' : api.td.borderBottom };
+  return (
+    <tr style={{ height: 44 }}>
+      <td style={tdStyle}>
+        <span style={{ ...s.pill, background: ok ? '#ECFDF5' : '#FEF2F2', color: ok ? '#10B981' : '#EF4444' }}>
+          <span style={{ ...s.pillDot, background: ok ? '#10B981' : '#EF4444' }} />
+          {ok ? '200 OK' : `${code || '5xx'} Erreur`}
+        </span>
+      </td>
+      <td style={tdStyle}><span className="mono" style={{ fontSize: 12, color: '#374151' }}>{event}</span></td>
+      <td style={{ ...tdStyle, color: '#6B7280', fontSize: 13 }}>{date}</td>
+      <td style={{ ...tdStyle, textAlign: 'right', fontVariantNumeric: 'tabular-nums', color: '#6B7280', fontSize: 13 }}>{ms}</td>
+    </tr>
+  );
+};
+
+const ApiTab = () => {
+  const [tokenVisible, setTokenVisible] = React.useState(false);
+  const [webhookEnabled, setWebhookEnabled] = React.useState(true);
+  const [signingVisible, setSigningVisible] = React.useState(false);
+  const [environment, setEnvironment] = React.useState('production');
+  const [webhookUrl, setWebhookUrl] = React.useState('https://api.lemonde.fr/mahalo/events');
+  const [copied, setCopied] = React.useState(null);
+  const [events, setEvents] = React.useState({
+    'claim.created':          true,
+    'claim.replied':          true,
+    'claim.resolved':         true,
+    'claim.reopened':         false,
+    'subscription.extended':  true,
+    'subscription.cancelled': false,
+  });
+
+  const API_TOKEN     = 'mhl_live_pk_8f4a92e3d71c0b6e5d2a91f8c4e07b3d';
+  const WEBHOOK_SEC   = 'whsec_4f8c2a91d7b6e5d2a91f8c4e07b3d12e';
+  const EDITOR_REF    = 'LEMONDE-FR';
+  const TENANT_ID     = 'mhl_tnt_4f8d2a91';
+
+  const copy = (key, value) => {
+    navigator.clipboard?.writeText(value);
+    setCopied(key);
+    setTimeout(() => setCopied(null), 1400);
+  };
+
+  const envProd = environment === 'production';
+
+  return (
+    <div style={s.tabBody}>
+      {/* IDENTIFIANTS ÉDITEUR */}
+      <section>
+        <SectionHead after={
+          <span style={{ ...s.pill, background: envProd ? '#ECFDF5' : '#FFFBEB', color: envProd ? '#10B981' : '#F59E0B' }}>
+            <span style={{ ...s.pillDot, background: envProd ? '#10B981' : '#F59E0B' }} />
+            {envProd ? 'Production' : 'Sandbox'}
+          </span>
+        }>Identifiants éditeur</SectionHead>
+
+        <div style={s.card}>
+          <KvLine label="Référence éditeur" value={EDITOR_REF}
+            hint="Identifiant unique transmis dans toutes les requêtes."
+            copyKey="ref" onCopy={copy} copied={copied} />
+          <KvLine label="Tenant ID" value={TENANT_ID}
+            hint="Utilisé pour cibler votre instance dans l'API multi-tenant."
+            copyKey="tid" onCopy={copy} copied={copied} />
+          <KvLine last label="Environnement"
+            hint="Sandbox pour tester sans impact réel."
+            control={
+              <SelectInput value={environment} onChange={setEnvironment}
+                options={[
+                  { value: 'production', label: 'Production' },
+                  { value: 'sandbox',    label: 'Sandbox' },
+                ]}
+              />
+            }
+          />
+        </div>
+      </section>
+
+      {/* CLÉ API */}
+      <section style={{ marginTop: 32 }}>
+        <SectionHead after={
+          <a href="#" onClick={e => e.preventDefault()} style={{ ...s.linkGray, fontSize: 11, color: '#9CA3AF' }}>
+            Documentation API ↗
+          </a>
+        }>Clé API</SectionHead>
+
+        <div style={s.card}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={s.settingTitle}>Clé secrète</div>
+              <div style={s.settingDesc}>À conserver côté serveur, jamais exposer côté client.</div>
+            </div>
+            <TokenField value={API_TOKEN} visible={tokenVisible}
+              onToggleVisible={() => setTokenVisible(!tokenVisible)}
+              copyKey="tok" copied={copied} onCopy={copy} />
+          </div>
+          <div style={s.cardFooter}>
+            <span style={{ fontSize: 12, color: '#9CA3AF' }}>Créée le 12 mars 2026 · Dernière utilisation il y a 3 min</span>
+            <span style={{ flex: 1 }} />
+            <a href="#" onClick={e => e.preventDefault()} style={s.linkDanger}>Régénérer</a>
+          </div>
+        </div>
+      </section>
+
+      {/* WEBHOOKS */}
+      <section style={{ marginTop: 32 }}>
+        <SectionHead after={
+          <span style={{ ...s.pill, background: webhookEnabled ? '#ECFDF5' : '#F3F4F6', color: webhookEnabled ? '#10B981' : '#6B7280' }}>
+            <span style={{ ...s.pillDot, background: webhookEnabled ? '#10B981' : '#9CA3AF' }} />
+            {webhookEnabled ? 'Actif' : 'Désactivé'}
+          </span>
+        }>Webhooks</SectionHead>
+
+        <div style={s.settingsGroup}>
+          <SettingRow
+            title="Activer les webhooks"
+            desc="Recevoir une notification HTTP pour chaque événement listé."
+            control={<Toggle value={webhookEnabled} onChange={setWebhookEnabled} />}
+          />
+
+          {/* URL */}
+          <div style={{ ...s.settingRow, flexDirection: 'column', alignItems: 'stretch', gap: 8, opacity: webhookEnabled ? 1 : 0.45 }}>
+            <div>
+              <div style={s.settingTitle}>URL de réception</div>
+              <div style={s.settingDesc}>Endpoint HTTPS qui recevra les payloads JSON signés.</div>
+            </div>
+            <TextInput value={webhookUrl} onChange={e => setWebhookUrl(e.target.value)}
+              disabled={!webhookEnabled} placeholder="https://votre-domaine.fr/webhooks/mahalo"
+              style={{ fontFamily: 'JetBrains Mono, monospace', fontSize: 13 }} />
+          </div>
+
+          {/* HMAC secret */}
+          <div style={{ ...s.settingRow, flexDirection: 'column', alignItems: 'stretch', gap: 8, opacity: webhookEnabled ? 1 : 0.45 }}>
+            <div>
+              <div style={s.settingTitle}>Signature des payloads</div>
+              <div style={s.settingDesc}>
+                HMAC-SHA256 dans l'en-tête{' '}
+                <span className="mono" style={{ background: '#F3F4F6', color: ACCENT, fontSize: 11.5, padding: '1px 5px', borderRadius: 3 }}>X-Mahalo-Signature</span>.
+              </div>
+            </div>
+            <TokenField value={WEBHOOK_SEC} visible={signingVisible}
+              onToggleVisible={() => setSigningVisible(!signingVisible)}
+              copyKey="whs" copied={copied} onCopy={copy} />
+          </div>
+
+          {/* Events */}
+          <div style={{ ...s.settingRow, flexDirection: 'column', alignItems: 'stretch', gap: 10, borderBottom: 'none', opacity: webhookEnabled ? 1 : 0.45 }}>
+            <div>
+              <div style={s.settingTitle}>Événements à envoyer</div>
+              <div style={s.settingDesc}>Sélectionnez les événements qui déclenchent un appel webhook.</div>
+            </div>
+            <ul style={api.eventsList}>
+              {Object.entries(events).map(([key, on]) => (
+                <li key={key} style={{ display: 'flex', alignItems: 'center' }}>
+                  <label style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', width: '100%', padding: '2px 0' }}>
+                    <span style={{ ...api.checkbox, ...(on ? { background: ACCENT, borderColor: ACCENT } : null) }}>
+                      {on && <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="m5 13 5 5 9-12"/></svg>}
+                    </span>
+                    <input type="checkbox" checked={on} onChange={() => setEvents({ ...events, [key]: !on })}
+                      style={{ position: 'absolute', opacity: 0, pointerEvents: 'none' }} />
+                    <span className="mono" style={{ fontSize: 12.5, color: '#374151' }}>{key}</span>
+                  </label>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      {/* LIVRAISONS RÉCENTES */}
+      <section style={{ marginTop: 32 }}>
+        <SectionHead after={
+          <a href="#" onClick={e => e.preventDefault()} style={{ ...s.linkGray, fontSize: 11, color: '#9CA3AF' }}>
+            Voir le journal complet ↗
+          </a>
+        }>Livraisons récentes</SectionHead>
+
+        <div style={{ ...s.card, padding: 0, overflow: 'hidden' }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+            <thead>
+              <tr>
+                {['Statut', 'Événement', 'Date', 'Durée'].map((h, i) => (
+                  <th key={h} style={{ ...api.th, ...(i === 3 ? { textAlign: 'right' } : null) }}>{h}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              <DeliveryRow status="success" event="claim.resolved"        date="il y a 2 min"  ms="142ms" />
+              <DeliveryRow status="success" event="claim.replied"         date="il y a 8 min"  ms="98ms" />
+              <DeliveryRow status="success" event="subscription.extended" date="il y a 24 min" ms="174ms" />
+              <DeliveryRow status="error"   event="claim.created"         date="il y a 1 h"    ms="—"     code="502" />
+              <DeliveryRow status="success" event="claim.created"         date="il y a 1 h"    ms="121ms" last />
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <footer style={s.footer}>
+        <button style={s.btnSecondary}>Annuler</button>
+        <button style={s.btnPrimary}>Enregistrer les modifications</button>
+      </footer>
+    </div>
+  );
+};
+
+// ── Empty placeholder for other tabs ─────────────────────────────────────────
+const EmptyTab = ({ name }) => (
+  <div style={{ maxWidth: 720, padding: '60px 0', textAlign: 'center', color: '#6B7280' }}>
+    <div style={{ fontSize: 16, fontWeight: 600, color: '#0A0A0F', marginBottom: 6 }}>{name}</div>
+    <div style={{ fontSize: 13 }}>Cette section sera bientôt disponible.</div>
+  </div>
+);
+
+// ── Root ─────────────────────────────────────────────────────────────────────
+const Admin = () => {
+  const [tab, setTab] = React.useState('Messagerie');
+
+  return (
+    <div style={{ display: 'flex', minHeight: '100vh', background: '#F9FAFB' }}>
+      <Sidebar active="admin" />
+
+      <main style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', overflowY: 'auto' }}>
+        <header style={{ padding: '32px 40px 0' }}>
+          <nav style={{ fontSize: 13, color: '#6B7280', display: 'flex', alignItems: 'center', gap: 6 }}>
+            <span>Administration</span>
+            <span style={{ color: '#D1D5DB' }}>/</span>
+            <span style={{ color: '#0A0A0F' }}>Réclamations</span>
+          </nav>
+          <h1 style={{ margin: '6px 0 0', fontSize: 24, lineHeight: '28px', fontWeight: 600, color: '#0A0A0F', letterSpacing: '-0.02em' }}>
+            Réclamations
+          </h1>
+          <TabBar active={tab} onChange={setTab} />
+        </header>
+
+        <div style={{ padding: '32px 40px' }}>
+          {tab === 'Messagerie'    ? <MessagerieTab /> :
+           tab === 'API & Webhooks'? <ApiTab /> :
+           <EmptyTab name={tab} />}
+        </div>
+      </main>
+    </div>
+  );
+};
+
+// ── Styles ───────────────────────────────────────────────────────────────────
+const s = {
+  // Tabs
+  tabsWrap: { marginTop: 24, borderBottom: '1px solid #E5E7EB' },
+  tabs: { display: 'flex', gap: 4 },
+  tab: { background: 'transparent', border: 'none', padding: '10px 12px', fontSize: 13, fontWeight: 500, color: '#6B7280', borderBottom: '2px solid transparent', marginBottom: -1, transition: 'color 120ms, border-color 120ms', cursor: 'pointer' },
+  tabActive: { color: ACCENT, borderBottomColor: ACCENT },
+
+  tabBody: { maxWidth: 720, width: '100%' },
+
+  // Section head
+  sectionHead: { display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16 },
+  sectionLabel: { fontSize: 11, fontWeight: 600, color: '#6B7280', textTransform: 'uppercase', letterSpacing: '0.06em', flexShrink: 0 },
+  sectionLine: { flex: 1, height: 1, background: '#E5E7EB' },
+  demoToggle: { background: 'transparent', border: 'none', padding: 0, fontSize: 11, color: '#9CA3AF', cursor: 'pointer', textDecoration: 'underline', flexShrink: 0 },
+
+  // Card
+  card: { background: '#FFFFFF', border: '1px solid #E5E7EB', borderRadius: 8, padding: 20, boxShadow: '0 1px 3px rgba(0,0,0,0.04)' },
+  cardFooter: { marginTop: 12, paddingTop: 12, borderTop: '1px solid #F3F4F6', display: 'flex', alignItems: 'center', gap: 10, fontSize: 13 },
+  linkGray: { color: '#6B7280', textDecoration: 'none', fontWeight: 500 },
+  linkDanger: { color: '#EF4444', textDecoration: 'none', fontWeight: 500 },
+
+  // Pill
+  pill: { display: 'inline-flex', alignItems: 'center', gap: 5, padding: '2px 8px', borderRadius: 999, fontSize: 12, fontWeight: 500 },
+  pillDot: { width: 6, height: 6, borderRadius: '50%' },
+
+  // Buttons
+  btnSm: { background: ACCENT, color: '#FFFFFF', border: 'none', borderRadius: 6, padding: '6px 12px', fontSize: 13, fontWeight: 500, cursor: 'pointer' },
+  btnSmSecondary: { background: '#FFFFFF', color: '#374151', border: '1px solid #D1D5DB', borderRadius: 6, padding: '6px 12px', fontSize: 13, fontWeight: 500, cursor: 'pointer' },
+  btnPrimary: { background: ACCENT, color: '#FFFFFF', border: 'none', borderRadius: 6, padding: '8px 16px', fontSize: 14, fontWeight: 500, cursor: 'pointer' },
+  btnSecondary: { background: '#FFFFFF', color: '#374151', border: '1px solid #D1D5DB', borderRadius: 6, padding: '8px 16px', fontSize: 14, fontWeight: 500, cursor: 'pointer' },
+
+  // Fields
+  fieldLabel: { fontSize: 12, fontWeight: 500, color: '#374151', textTransform: 'uppercase', letterSpacing: '0.06em' },
+  input: { width: '100%', background: '#FFFFFF', border: '1px solid #D1D5DB', borderRadius: 6, padding: '8px 12px', fontSize: 14, color: '#0A0A0F', outline: 'none', transition: 'border-color 120ms, box-shadow 120ms' },
+  inputFocus: { borderColor: ACCENT, boxShadow: `0 0 0 2px ${ACCENT}33` },
+
+  // Settings group
+  settingsGroup: { background: '#FFFFFF', border: '1px solid #E5E7EB', borderRadius: 8, boxShadow: '0 1px 3px rgba(0,0,0,0.04)', overflow: 'hidden' },
+  settingRow: { display: 'flex', alignItems: 'center', gap: 16, padding: '16px 20px', borderBottom: '1px solid #F3F4F6', minHeight: 64 },
+  settingTitle: { fontSize: 14, fontWeight: 500, color: '#0A0A0F' },
+  settingDesc: { fontSize: 12, color: '#6B7280', marginTop: 2 },
+
+  // Toggle
+  toggle: { position: 'relative', width: 34, height: 18, borderRadius: 999, border: 'none', padding: 0, transition: 'background 160ms', cursor: 'pointer', flexShrink: 0 },
+  toggleKnob: { position: 'absolute', top: 2, left: 0, width: 14, height: 14, borderRadius: '50%', background: '#FFFFFF', boxShadow: '0 1px 2px rgba(0,0,0,0.25)', transition: 'transform 160ms ease' },
+
+  // Number
+  numberWrap: { display: 'inline-flex', alignItems: 'center', background: '#FFFFFF', border: '1px solid #D1D5DB', borderRadius: 6, transition: 'border-color 120ms, box-shadow 120ms' },
+  numberInput: { width: 60, border: 'none', background: 'transparent', padding: '8px 8px 8px 12px', fontSize: 14, color: '#0A0A0F', outline: 'none', fontFamily: 'inherit' },
+  numberSuffix: { fontSize: 13, color: '#6B7280', paddingRight: 12 },
+
+  // Collapse
+  collapseHeader: { display: 'flex', alignItems: 'center', gap: 8, width: '100%', background: 'transparent', border: 'none', padding: '4px 0', textAlign: 'left', cursor: 'pointer' },
+  collapseTitle: { fontSize: 14, fontWeight: 500, color: '#0A0A0F' },
+  rulesPill: { background: '#F3F4F6', color: '#6B7280', fontSize: 11, fontWeight: 500, padding: '2px 8px', borderRadius: 999 },
+
+  // Rule row
+  ruleRow: { display: 'flex', alignItems: 'center', gap: 10, background: '#F9FAFB', border: '1px solid #E5E7EB', borderRadius: 6, padding: '10px 12px 10px 8px', fontSize: 13, color: '#374151' },
+  ruleDrag: { color: '#9CA3AF', display: 'flex', alignItems: 'center', flexShrink: 0, cursor: 'grab' },
+  ruleIconBtn: { background: 'transparent', border: 'none', padding: 4, borderRadius: 4, display: 'flex', alignItems: 'center', cursor: 'pointer' },
+  addRuleBtn: { display: 'inline-flex', alignItems: 'center', gap: 6, background: '#FFFFFF', color: ACCENT, border: `1px dashed ${ACCENT}80`, borderRadius: 6, padding: '7px 12px', fontSize: 13, fontWeight: 500, cursor: 'pointer' },
+
+  // Signature editor
+  sigWrap: { border: '1px solid #D1D5DB', borderRadius: 6, background: '#FFFFFF', overflow: 'hidden' },
+  sigToolbar: { display: 'flex', alignItems: 'center', gap: 2, padding: '6px 8px', borderBottom: '1px solid #F3F4F6', background: '#F9FAFB' },
+  sigBtn: { background: 'transparent', border: 'none', padding: 6, borderRadius: 4, display: 'flex', alignItems: 'center', cursor: 'pointer' },
+  sigSep: { width: 1, height: 16, background: '#E5E7EB', margin: '0 4px' },
+  sigTextarea: { width: '100%', minHeight: 100, border: 'none', padding: 12, fontSize: 14, color: '#374151', resize: 'vertical', outline: 'none', fontFamily: 'inherit', lineHeight: 1.5, background: '#FFFFFF' },
+
+  // Footer
+  footer: { marginTop: 32, paddingTop: 20, borderTop: '1px solid #E5E7EB', display: 'flex', gap: 8, justifyContent: 'flex-end' },
+};
+
+const api = {
+  kvValue: { fontSize: 13, color: '#0A0A0F', background: '#F9FAFB', border: '1px solid #E5E7EB', padding: '4px 10px', borderRadius: 6 },
+  tokenField: { display: 'flex', alignItems: 'center', background: '#F9FAFB', border: '1px solid #E5E7EB', borderRadius: 6, padding: '4px 4px 4px 10px', flexShrink: 0, maxWidth: '60%' },
+  tokenValue: { fontSize: 12.5, color: '#374151', paddingRight: 10, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1, minWidth: 0 },
+  tokenSep: { width: 1, height: 16, background: '#E5E7EB', flexShrink: 0 },
+  iconBtn: { background: 'transparent', border: 'none', padding: 6, borderRadius: 4, display: 'flex', alignItems: 'center', flexShrink: 0, cursor: 'pointer' },
+  eventsList: { listStyle: 'none', padding: 12, margin: 0, background: '#F9FAFB', border: '1px solid #E5E7EB', borderRadius: 6, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 },
+  checkbox: { width: 16, height: 16, borderRadius: 4, border: '1.5px solid #D1D5DB', background: '#FFFFFF', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, transition: 'background 120ms, border-color 120ms' },
+  th: { textAlign: 'left', fontSize: 11, fontWeight: 600, color: '#6B7280', textTransform: 'uppercase', letterSpacing: '0.06em', padding: '10px 16px', background: '#F9FAFB', borderBottom: '1px solid #E5E7EB' },
+  td: { padding: '0 16px', borderBottom: '1px solid #F3F4F6', height: 44, verticalAlign: 'middle', color: '#0A0A0F' },
+};
+
+ReactDOM.createRoot(document.getElementById('root')).render(<Admin />);
+</script>
 </body>
 </html>
